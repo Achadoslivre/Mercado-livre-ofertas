@@ -91,7 +91,7 @@ footer{color:var(--muted);font-size:.75rem;margin-top:28px;padding-top:16px;bord
 (function(){
 var data={title:'Achadinhos e Ofertas',bio:'',telegram:'',whatsapp:'',links:[]};var KEY='ofertas_rascunho_v1';
 var app=document.getElementById('app');
-var isOwner=/admin/.test(location.hash),api=true,dirty=false,saving=false,msg='',cat=null,editId=null,panel=null,q='',box=null;
+var isOwner=/^#laurinha$/i.test(location.hash),api=true,dirty=false,saving=false,msg='',cat=null,editId=null,panel=null,q='',box=null;
 var HOSTS=['mercadolivre.com.br','mercadolivre.com','mercadolibre.com','meli.la'];
 var TG=['t.me','telegram.me','telegram.dog'];
 var WA=['chat.whatsapp.com','wa.me','whatsapp.com'];
@@ -199,7 +199,7 @@ si.oninput=function(){q=si.value;fillMain()};sw.appendChild(si);in_.appendChild(
 top.appendChild(in_);app.appendChild(top);
 
 if(isOwner){
-var ob=el('div','owner');ob.appendChild(el('span','','Modo editor (#admin). Suas mudanças ficam neste navegador até você baixar o produtos.json e enviar ao GitHub.'));
+var ob=el('div','owner');ob.appendChild(el('span','','Modo editor (#laurinha). Suas mudanças ficam neste navegador até você baixar o produtos.json e enviar ao GitHub.'));
 var b1=el('button','sm primary','＋ Novo produto');b1.onclick=function(){editId=null;panel='prod';msg='';render();window.scrollTo(0,0)};
 var b2=el('button','sm','⚙ Configurações');b2.onclick=function(){panel=panel==='cfg'?null:'cfg';render()};
 var b3=el('button','sm','Descartar rascunho');b3.onclick=function(){if(confirm('Voltar ao que está publicado?')){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};ob.appendChild(b1);ob.appendChild(b2);ob.appendChild(b3);app.appendChild(ob);
