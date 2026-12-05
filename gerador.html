@@ -25,11 +25,6 @@ video{width:100%;border-radius:12px;margin-top:12px;display:none}
 .err{color:var(--danger)}
 a.dl{display:none;text-align:center;text-decoration:none;background:var(--navy);color:#fff;font-weight:700;border-radius:10px;padding:12px;margin-top:10px}
 .hint{font-size:.8125rem;color:var(--muted);margin-top:12px}
-.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.th{width:92px;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;background:#fff}
-.th img{width:100%;height:92px;object-fit:contain;display:block}
-.num{position:absolute;top:4px;left:4px;background:var(--navy);color:#fff;font-weight:700;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:.8125rem}
-.tb{display:flex}.tb button{flex:1;border-radius:0;border:0;border-top:1px solid var(--line);padding:6px 0;font-size:.875rem}
 @media (max-width:760px){.wrap{grid-template-columns:1fr}}
 </style>
 </head>
@@ -39,8 +34,6 @@ a.dl{display:none;text-align:center;text-decoration:none;background:var(--navy);
 <div class="card">
 <label>Fotos do produto (de 1 a 5)</label>
 <input type="file" id="fotos" accept="image/*" multiple>
-<div class="thumbs" id="lista"></div>
-<div class="hint" style="margin-top:6px">A foto 1 aparece primeiro no vídeo. Use ← → para mudar a ordem e ✕ para tirar.</div>
 <label>Nome do produto</label>
 <input id="nome" maxlength="90" placeholder="Ex.: Espelho 60x40 jateado com LED">
 <div class="two">
@@ -83,25 +76,14 @@ im.onload=function(){res(im)};
 im.onerror=function(){
 if(window.createImageBitmap){createImageBitmap(f).then(function(bm){var c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);var i2=new Image();i2.onload=function(){res(i2)};i2.onerror=function(){res(null)};i2.src=c.toDataURL('image/jpeg',.92)}).catch(function(){res(null)})}else res(null)};
 im.src=URL.createObjectURL(f)})}
-function lista(){
-var box=$('lista');box.innerHTML='';
-imgs.forEach(function(im,i){
-var w=document.createElement('div');w.className='th';
-var p=document.createElement('img');p.src=im.src;w.appendChild(p);
-var n=document.createElement('span');n.className='num';n.textContent=i+1;w.appendChild(n);
-var bar=document.createElement('div');bar.className='tb';
-[['←',-1],['→',1],['✕',0]].forEach(function(a){var b=document.createElement('button');b.type='button';b.textContent=a[0];
-b.disabled=(a[1]===-1&&i===0)||(a[1]===1&&i===imgs.length-1);
-b.onclick=function(){if(a[1]===0)imgs.splice(i,1);else{var j=i+a[1],t=imgs[i];imgs[i]=imgs[j];imgs[j]=t}lista();draw(0)};bar.appendChild(b)});
-w.appendChild(bar);box.appendChild(w)})}
 $('fotos').onchange=function(){
-var inp=this,room=5-imgs.length,fs=Array.prototype.slice.call(inp.files||[],0,Math.max(room,0));
-if(!fs.length){if(inp.files&&inp.files.length)say('Já são 5 fotos (máximo). Tire uma com ✕ para adicionar outra.',1);inp.value='';return}
+var fs=Array.prototype.slice.call(this.files||[],0,5);
+if(!fs.length)return;
 say('Carregando fotos…');
 loading=Promise.all(fs.map(loadFile)).then(function(a){
-var ok=a.filter(Boolean),bad=a.length-ok.length;imgs=imgs.concat(ok);lista();draw(0);inp.value='';
+imgs=a.filter(Boolean);draw(0);var bad=a.length-imgs.length;
 if(!imgs.length)say('Não consegui abrir essa(s) foto(s). Use fotos em JPG ou PNG (no iPhone, tire um print da foto do produto).',1);
-else say(imgs.length+' foto(s) na ordem do vídeo. Use ← → para mudar a ordem'+(bad?' ('+bad+' não abriu: formato não aceito)':'')+'.')})};
+else say(imgs.length+' foto(s) carregada(s)'+(bad?' ('+bad+' não abriu: formato não aceito)':'')+'.')})};
 
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function wrap(t,maxw,maxl){var words=t.split(/\s+/).filter(Boolean),lines=[],cur='';
