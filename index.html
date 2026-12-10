@@ -100,7 +100,9 @@ footer{color:var(--muted);font-size:.75rem;margin-top:28px;padding-top:16px;bord
 
 <script>
 (function(){
-var data={title:'Achadinhos e Ofertas',bio:'',telegram:'',whatsapp:'',links:[]};var KEY='ofertas_rascunho_v1';
+var data={title:'Achadinhos e Ofertas',bio:'',telegram:'',whatsapp:'',links:[]};var KEY='ofertas_rascunho_v2',TOKEN_KEY='ofertas_gh_token',note='',pmsg='';
+var REPO=location.hostname.replace(/\.github\.io$/,'')+'/'+location.pathname.split('/')[1];
+function getTok(){try{return localStorage.getItem(TOKEN_KEY)||''}catch(e){return ''}}
 var app=document.getElementById('app');
 var isOwner=/^#laurinha$/i.test(location.hash),api=true,dirty=false,saving=false,msg='',cat=null,editId=null,panel=null,q='',box=null;
 var HOSTS=['mercadolivre.com.br','mercadolivre.com','mercadolibre.com','meli.la'];
@@ -216,7 +218,8 @@ if(isOwner){
 var ob=el('div','owner');ob.appendChild(el('span','','Modo editor (#laurinha). Suas mudanças ficam neste navegador até você baixar o produtos.json e enviar ao GitHub.'));
 var b1=el('button','sm primary','＋ Novo produto');b1.onclick=function(){editId=null;panel='prod';msg='';render();window.scrollTo(0,0)};
 var b2=el('button','sm','⚙ Configurações');b2.onclick=function(){panel=panel==='cfg'?null:'cfg';render()};
-var b3=el('button','sm','Descartar rascunho');b3.onclick=function(){if(confirm('Voltar ao que está publicado?')){try{localStorage.removeItem(KEY)}catch(e){}location.reload()}};ob.appendChild(b1);ob.appendChild(b2);ob.appendChild(b3);app.appendChild(ob);
+var b3=el('button','sm','Descartar rascunho');b3.onclick=function(){if(confirm('Voltar ao que está publicado?')){try{localStorage.removeItem(KEY);localStorage.removeItem('ofertas_rascunho_v1')}catch(e){}location.reload()}};ob.appendChild(b1);ob.appendChild(b2);ob.appendChild(b3);app.appendChild(ob);
+if(note){var nb2=el('div','owner');nb2.appendChild(el('span','',note));app.appendChild(nb2)}
 if(panel==='prod')app.appendChild(prodForm());
 if(panel==='cfg')app.appendChild(cfgForm())}
 
@@ -247,11 +250,14 @@ app.appendChild(f);
 
 if(isOwner&&dirty){
 var bar=el('div','bar');
-var pb=el('button','primary','Baixar produtos.json (depois envie ao GitHub)');pb.onclick=save;
-bar.appendChild(pb);app.appendChild(bar)}
+bar.style.cssText='gap:8px;flex-wrap:wrap;align-items:center';
+if(getTok()){var pb=el('button','primary',saving?'Publicando…':'Publicar no site');pb.disabled=saving;pb.onclick=publish;bar.appendChild(pb);var d2=el('button','','Baixar .json');d2.onclick=save;bar.appendChild(d2)}
+else{var pb2=el('button','primary','Baixar produtos.json (depois envie ao GitHub)');pb2.onclick=save;bar.appendChild(pb2);bar.appendChild(el('span','meta','Dica: em Configurações, guarde a chave do GitHub para publicar com um clique.'))}
+if(pmsg)bar.appendChild(el('span','err',pmsg));
+app.appendChild(bar)}
 }
 
-function touch(){dirty=true;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}render()}
+function touch(){dirty=true;note='';pmsg='';try{localStorage.setItem(KEY,JSON.stringify({d:data,pub:false}))}catch(e){}render()}
 
 
 
@@ -262,6 +268,13 @@ function prodForm(){
 var cur=editId?data.links.filter(function(l){return l.id===editId})[0]:null;
 var c=el('div','card');
 c.appendChild(el('strong','',cur?'Editar produto':'Novo produto'));
+c.appendChild(el('label','','Preencher pelo link (computador): 1) arraste o botão abaixo para a barra de favoritos, uma única vez; 2) abra a página do produto no Mercado Livre e clique nesse favorito; 3) volte aqui e cole no campo. Depois, cole o seu link de afiliado no campo "Link do Mercado Livre".'));
+var bm=el('a','sm','Pegar dados do produto');bm.style.cssText='display:inline-block;padding:6px 12px;border:1px dashed var(--accent);border-radius:10px;color:var(--accent);text-decoration:none;cursor:grab;margin-bottom:6px';
+var BM="(function(){try{var P=null;document.querySelectorAll('script[type=\"application/ld+json\"]').forEach(function(s){try{var x=JSON.parse(s.textContent);(Array.isArray(x)?x:[x]).forEach(function(i){if(i&&i['@graph']){i['@graph'].forEach(function(g){if(g['@type']==='Product')P=g})}else if(i&&i['@type']==='Product')P=i})}catch(e){}});var m=function(n){var e=document.querySelector('meta[property=\"'+n+'\"],meta[name=\"'+n+'\"]');return e&&e.content||''};var t=(P&&P.name)||m('og:title')||document.title;var im=[];if(P&&P.image)im=im.concat(P.image);if(m('og:image'))im.push(m('og:image'));im=im.map(function(x){return typeof x==='string'?x:(x&&x.url)||''}).filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i}).slice(0,3);var p='';if(P&&P.offers){var o=[].concat(P.offers)[0];p=o.price||o.lowPrice||''}var oe=document.querySelector('.andes-money-amount--previous .andes-money-amount__fraction');var old=oe?oe.textContent.replace(/\\./g,''):'';var out='ACHADOS:'+JSON.stringify({t:t,i:im,p:String(p),o:old,u:location.href.split('?')[0].split('#')[0]});navigator.clipboard.writeText(out).then(function(){alert('Dados copiados! Volte ao seu painel e cole no campo.')},function(){prompt('Copie estes dados:',out)})}catch(e){alert('Não consegui ler esta página.')}})();";
+bm.href='javascript:'+encodeURIComponent(BM);bm.onclick=function(ev){ev.preventDefault();alert('Arraste este botão para a barra de favoritos do navegador. Depois abra a página do produto e clique nele.')};
+c.appendChild(bm);
+var ta=document.createElement('textarea');ta.rows=2;ta.placeholder='Cole aqui os dados copiados do produto (começam com ACHADOS:)';c.appendChild(ta);
+var tmsg=el('div','meta');c.appendChild(tmsg);
 var url=field(c,'Link do Mercado Livre','https://meli.la/… ou https://produto.mercadolivre.com.br/…',cur&&cur.url);
 var title=field(c,'Título do produto','Ex.: Espelho de parede redondo',cur&&cur.title);
 var code=field(c,'ID do produto','Ex.: MLB1234567890 ou seu próprio código',cur&&cur.code);
@@ -270,6 +283,24 @@ url.onchange=function(){var m=/MLB-?(\d{6,})/i.exec(url.value);if(m&&!code.value
 var imgs=cur?imgsOf(cur):[];
 c.appendChild(el('label','','Fotos (até 3). Cole o endereço da imagem (https://…) ou o caminho de um arquivo seu no GitHub, ex.: fotos/espelho1.jpg'));
 var pin=[0,1,2].map(function(i){var x=document.createElement('input');x.placeholder='Foto '+(i+1);x.value=imgs[i]||'';x.style.marginBottom='6px';c.appendChild(x);return x});
+ta.oninput=function(){var s=ta.value,i=s.indexOf('ACHADOS:');if(i<0)return;var o;
+try{o=JSON.parse(s.slice(i+8).trim())}catch(e){tmsg.textContent='Dados inválidos. Clique no favorito de novo e cole.';return}
+if(o.t)title.value=String(o.t).slice(0,120);
+(o.i||[]).slice(0,3).forEach(function(u,k){if(HEX.test(u))pin[k].value=u});
+var pn=parseFloat(o.p),po=parseFloat(o.o);
+if(!isNaN(pn)&&pn>0)price.value=brl(pn);
+if(!isNaN(pn)&&!isNaN(po)&&po>pn)old.value=brl(po);
+var mm=/MLB-?(\d{6,})/i.exec(o.u||'');if(mm&&!code.value.trim())code.value='MLB'+mm[1];
+tmsg.textContent='Dados preenchidos. Confira o preço e cole o seu link de afiliado no campo "Link do Mercado Livre".'};
+if(getTok()){c.appendChild(el('label','','Ou envie uma foto do seu aparelho (vai para o seu GitHub e entra no primeiro campo vazio)'));
+var up=document.createElement('input');up.type='file';up.accept='image/*';var ue=el('div','meta');
+up.onchange=async function(){var f=up.files[0];if(!f)return;
+var slot=pin.filter(function(x){return !x.value.trim()})[0];
+if(!slot){ue.textContent='As 3 fotos já estão preenchidas. Apague um campo antes.';up.value='';return}
+ue.textContent='Enviando foto…';
+try{var b=await shrinkBlob(f);var nm='fotos/'+Date.now().toString(36)+'.jpg';await putFile(nm,b,'Adiciona foto');slot.value=nm;ue.textContent='Foto enviada. Ela aparece no site em 1 a 2 minutos.'}
+catch(e){ue.textContent=errText(e)}up.value=''};
+c.appendChild(up);c.appendChild(ue)}
 
 c.appendChild(el('label','','Categoria'));
 var sel=document.createElement('select');
@@ -323,6 +354,15 @@ var t=field(c,'Nome do site','Ex.: Achadinhos da Maria',data.title);
 var b=field(c,'Frase de apresentação','Ex.: As melhores ofertas do Mercado Livre, todo dia.',data.bio);
 var g=field(c,'Link do grupo do Telegram (opcional)','https://t.me/seugrupo',data.telegram);
 var w=field(c,'Link do grupo do WhatsApp (opcional)','https://chat.whatsapp.com/…',data.whatsapp);
+c.appendChild(el('hr'));
+c.appendChild(el('strong','','Publicar com um clique (opcional)'));
+c.appendChild(el('label','','Chave do GitHub. Fica só neste navegador e dá acesso de escrita ao seu repositório: não compartilhe.'));
+var tkIn=document.createElement('input');tkIn.type='password';tkIn.autocomplete='off';tkIn.placeholder=getTok()?'Chave guardada neste aparelho (cole outra para trocar)':'github_pat_…';c.appendChild(tkIn);
+var tkMsg=el('div','meta');tkMsg.style.marginTop='6px';
+var tr2=el('div','row');
+var tkS=el('button','sm','Guardar chave');tkS.onclick=function(){var v=tkIn.value.trim();if(!v){tkMsg.textContent='Cole a chave primeiro.';return}try{localStorage.setItem(TOKEN_KEY,v);tkIn.value='';tkMsg.textContent='Chave guardada só neste aparelho.'}catch(e){tkMsg.textContent='Não foi possível guardar neste navegador.'}};
+var tkD=el('button','sm del','Remover chave');tkD.onclick=function(){try{localStorage.removeItem(TOKEN_KEY)}catch(e){}tkMsg.textContent='Chave removida deste aparelho.'};
+tr2.appendChild(tkS);tr2.appendChild(tkD);c.appendChild(tr2);c.appendChild(tkMsg);
 var err=el('div','err');c.appendChild(err);
 var row=el('div','row');var s=el('button','primary','Salvar configurações');
 s.onclick=function(){
@@ -335,6 +375,31 @@ row.appendChild(s);var cc=el('button','','Cancelar');cc.onclick=function(){panel
 if(!api)c.appendChild(el('div','err','Não foi possível ativar a publicação nesta visualização.'));
 return c}
 
+function errText(e){var s=e&&e.status;if(s===401)return 'Chave inválida ou vencida. Crie outra e guarde em Configurações.';if(s===403||s===404)return 'Sem permissão. A chave precisa de acesso de escrita (Contents: Read and write) neste repositório.';if(s===409||s===422)return 'Conflito ao publicar. Tente de novo.';return 'Não foi possível publicar. Confira a internet e a chave.'}
+function b64txt(s){return btoa(unescape(encodeURIComponent(s)))}
+async function putFile(path,b64,message){
+var h={'Authorization':'Bearer '+getTok(),'Accept':'application/vnd.github+json'};
+var url='https://api.github.com/repos/'+REPO+'/contents/'+path;
+var sha,g=await fetch(url,{headers:h});
+if(g.ok){sha=(await g.json()).sha}else if(g.status!==404){throw {status:g.status}}
+var body={message:message,content:b64};if(sha)body.sha=sha;
+var r=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},h),body:JSON.stringify(body)});
+if(!r.ok)throw {status:r.status};
+return r.json()}
+async function publish(){
+if(saving)return;saving=true;pmsg='';render();
+try{data.updated=Date.now();
+await putFile('produtos.json',b64txt(JSON.stringify(data,null,2)),'Atualiza produtos');
+try{localStorage.setItem(KEY,JSON.stringify({d:data,pub:true}))}catch(e){}
+dirty=false;saving=false;note='Publicado! As mudanças aparecem no site em 1 a 2 minutos.';render()}
+catch(e){saving=false;pmsg=errText(e);render()}}
+function shrinkBlob(file){return new Promise(function(res,rej){
+var r=new FileReader();
+r.onload=function(){var im=new Image();
+im.onload=function(){var k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+res(c.toDataURL('image/jpeg',.85).split(',')[1])};
+im.onerror=function(){rej({status:0})};im.src=r.result};
+r.onerror=function(){rej({status:0})};r.readAsDataURL(file)})}
 function save(){
 data.updated=Date.now();
 var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
@@ -342,8 +407,11 @@ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='p
 try{localStorage.removeItem(KEY)}catch(e){}
 dirty=false;render()}
 function load(){
-var draft=null;try{draft=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-fetch('produtos.json?'+Date.now()).then(function(r){return r.json()}).then(function(d){data=d;if(isOwner&&draft){data=draft;dirty=true}}).catch(function(){if(draft)data=draft}).then(render)}
+var draft=null;try{draft=JSON.parse(localStorage.getItem(KEY)||'null');if(!draft){var o=JSON.parse(localStorage.getItem('ofertas_rascunho_v1')||'null');if(o)draft={d:o,pub:false}}}catch(e){}
+fetch('produtos.json?'+Date.now()).then(function(r){return r.json()}).then(function(d){data=d;
+if(isOwner&&draft&&draft.d){
+if(draft.pub&&(d.updated||0)>=(draft.d.updated||0)){try{localStorage.removeItem(KEY)}catch(e){}}
+else{data=draft.d;dirty=!draft.pub}}}).catch(function(){if(draft&&draft.d){data=draft.d;dirty=!draft.pub}}).then(render)}
 load();
 })();
 </script>
