@@ -1,0 +1,16 @@
+// Troca o código de autorização do Mercado Livre pelo refresh token e guarda como segredo.
+import { spawnSync } from 'node:child_process';
+const API = process.env.ML_API || 'https://api.mercadolibre.com';
+const { ML_CODE, ML_CLIENT_ID, ML_CLIENT_SECRET, ML_REDIRECT_URI, GH_PAT, GITHUB_REPOSITORY } = process.env;
+const falha = (m) => { console.error('ERRO: ' + m); process.exit(1); };
+if (!ML_CODE || !ML_CLIENT_ID || !ML_CLIENT_SECRET || !ML_REDIRECT_URI || !GH_PAT) falha('Faltam segredos (ML_CLIENT_ID, ML_CLIENT_SECRET, ML_REDIRECT_URI, GH_PAT) ou o código.');
+const r = await fetch(API + '/oauth/token', {
+  method: 'POST',
+  headers: { accept: 'application/json', 'content-type': 'application/x-www-form-urlencoded' },
+  body: new URLSearchParams({ grant_type: 'authorization_code', client_id: ML_CLIENT_ID, client_secret: ML_CLIENT_SECRET, code: ML_CODE.trim(), redirect_uri: ML_REDIRECT_URI }),
+});
+const t = await r.json().catch(() => ({}));
+if (!r.ok || !t.refresh_token) falha('O Mercado Livre recusou o código (' + r.status + '): ' + (t.message || t.error || '') + '. O código vale poucos minutos e só pode ser usado uma vez: gere outro e tente de novo. Confira também se o aplicativo tem a permissão offline_access.');
+const s = spawnSync('gh', ['secret', 'set', 'ML_REFRESH_TOKEN', '--repo', GITHUB_REPOSITORY], { input: t.refresh_token, encoding: 'utf8', env: { ...process.env, GH_TOKEN: GH_PAT } });
+if (s.status !== 0) falha('Não consegui guardar o segredo (confira a permissão Secrets do GH_PAT). ' + (s.stderr || '').replace(t.refresh_token, '***'));
+console.log('Pronto! Autorização guardada. Agora rode o workflow "Atualizar preços".');
