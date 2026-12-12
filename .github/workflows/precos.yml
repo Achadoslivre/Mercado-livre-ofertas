@@ -1,0 +1,30 @@
+name: Atualizar preços
+on:
+  schedule:
+    - cron: '0 9 * * *'   # todo dia às 06:00 (horário de Brasília)
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_PAT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Consultar preços
+        run: node scripts/atualizar-precos.mjs
+        env:
+          ML_CLIENT_ID: ${{ secrets.ML_CLIENT_ID }}
+          ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
+          ML_REFRESH_TOKEN: ${{ secrets.ML_REFRESH_TOKEN }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+      - name: Salvar mudanças
+        run: |
+          git config user.name "robo-precos"
+          git config user.email "robo-precos@users.noreply.github.com"
+          git add produtos.json
+          git diff --staged --quiet || (git commit -m "Atualiza preços" && git push)
