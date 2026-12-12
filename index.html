@@ -160,10 +160,12 @@ var b=el('div','body');
 b.appendChild(el('div','meta',(l.brand?l.brand+' · ':'')+(l.cat||'Outros')+(l.code?' · ID '+l.code:'')));
 var h2=el('h2');var ta=el('a','',l.title);ta.href=l.url;ta.target='_blank';ta.rel='noopener noreferrer sponsored';h2.appendChild(ta);b.appendChild(h2);
 if(l.price||l.oldPrice){var p=el('div','price',money(l.price));if(l.oldPrice&&active(l))p.appendChild(el('span','old',money(l.oldPrice)));b.appendChild(p)}
+if(l.checked){var cd=new Date(l.checked);b.appendChild(el('div','meta','Preço conferido em '+cd.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})))}
 var tg=el('div','tags');
 if(active(l)){tg.appendChild(el('span','tag g','OFERTA'));if(l.until)tg.appendChild(el('span','tag','até '+brDate(l.until)))}
 if(isOwner&&l.promo&&expired(l))tg.appendChild(el('span','tag','promoção vencida'));
 if(l.freeShip)tg.appendChild(el('span','tag g','FRETE GRÁTIS'));
+if(l.unavailable)tg.appendChild(el('span','tag','INDISPONÍVEL'));
 if(tg.childNodes.length)b.appendChild(tg);
 if(l.note)b.appendChild(el('p','note',l.note));
 if(l.coupon){var cb=el('button','sm','Cupom: '+l.coupon+' (copiar)');cb.onclick=function(){copy(l.coupon,cb)};b.appendChild(cb)}
