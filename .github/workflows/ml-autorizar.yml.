@@ -1,0 +1,22 @@
+name: Autorizar Mercado Livre
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: 'Código TG-... copiado da barra de endereço (vale poucos minutos)'
+        required: true
+jobs:
+  autorizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/ml-autorizar.mjs
+        env:
+          ML_CODE: ${{ github.event.inputs.code }}
+          ML_CLIENT_ID: ${{ secrets.ML_CLIENT_ID }}
+          ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
+          ML_REDIRECT_URI: ${{ secrets.ML_REDIRECT_URI }}
+          GH_PAT: ${{ secrets.GH_PAT }}
